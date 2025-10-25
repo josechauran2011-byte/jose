@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego 3D - Pistola FPS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ff00;
+            font-size: 14px;
+        }
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ff00;
+            font-size: 12px;
+        }
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .crosshair::before, .crosshair::after {
+            content: '';
+            position: absolute;
+            background: #00ff00;
+        }
+        .crosshair::before {
+            width: 2px;
+            height: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .crosshair::after {
+            width: 16px;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        #missionInfo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            background: rgba(0,0,0,0.9);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00ff00;
+            text-align: center;
+            z-index: 110;
+        }
+        #blockSelection {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 100;
+        }
+        .block-type {
+            width: 35px;
+            height: 35px;
+            border: 2px solid white;
+            cursor: pointer;
+            border-radius: 4px;
+            position: relative;
+        }
+        .block-type.selected {
+            border-color: #00ff00;
+            box-shadow: 0 0 8px #00ff00;
+        }
+        .block-count {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            font-size: 10px;
+            padding: 1px 3px;
+            border-radius: 3px;
+            min-width: 15px;
+            text-align: center;
+        }
+        #performance {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ff00;
+            font-size: 12px;
+        }
+        #chunkInfo {
+            position: absolute;
+            bottom: 120px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #00ff00;
+            font-size: 11px;
+        }
+        #worldBorder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0px;
+            height: 0px;
+            border: 2px dashed #ff0000;
+            pointer-events: none;
+            z-index: 90;
+            display: none;
+        }
+        #inventory {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ff00;
+            color: white;
+            z-index: 100;
+        }
+        #blockOutline {
+            position: absolute;
+            pointer-events: none;
+            z-index: 45;
+        }
+        #jumpIndicator {
+            position: absolute;
+            bottom: 160px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #00ff00;
+            font-size: 11px;
+        }
+        #movementInfo {
+            position: absolute;
+            bottom: 200px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #00ff00;
+            font-size: 11px;
+            max-width: 280px;
+        }
+        .jump-type {
+            color: #ffff00;
+            font-weight: bold;
+        }
+        .super-jump {
+            color: #ff4444;
+            font-weight: bold;
+        }
+        #chunkDebug {
+            position: absolute;
+            top: 150px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #00ff00;
+            font-size: 11px;
+            max-width: 300px;
+        }
+        #cameraMode {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ff00;
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div class="crosshair"></div>
+        <div id="ui">
+            <div>Puntuación: <span id="score">0</span></div>
+            <div>Vida: <span id="health">100</span></div>
+            <div>Enemigos: <span id="enemies">0</span></div>
+            <div>Municion: <span id="currentAmmo">30</span>/<span id="totalAmmo">90</span></div>
+            <div>Bloques: <span id="blockCount">0</span></div>
+            <div>Chunks: <span id="chunkCount">1</span></div>
+        </div>
+        <div id="cameraMode">
+            Cámara: <span id="cameraStatus">Primera Persona</span>
+        </div>
+        <div id="instructions">
+            <div>WASD: Movimiento | Mouse: Mirar | Click: Disparar</div>
+            <div>R: Recargar | ESPACIO: Saltar | Click Izq: Romper | Click Der: Colocar</div>
+            <div>1-5: Seleccionar bloque | SHIFT: Correr | Q: Tirar bloque | P: Cambiar cámara</div>
+            <div>RUEDA: Alejar/acercar cámara en 3ra persona</div>
+        </div>
+        <div id="missionInfo">
+            <h2>MISIÓN: GENERACIÓN INTELIGENTE</h2>
+            <p>El mundo se expande solo cuando te acercas al borde</p>
+            <p>Presiona ESPACIO para comenzar</p>
+        </div>
+        <div id="blockSelection">
+            <div class="block-type selected" data-type="grass" style="background-color: #3cb371;" title="Hierba (1)">
+                <div class="block-count" id="count-grass">10</div>
+            </div>
+            <div class="block-type" data-type="dirt" style="background-color: #8B4513;" title="Tierra (2)">
+                <div class="block-count" id="count-dirt">10</div>
+            </div>
+            <div class="block-type" data-type="stone" style="background-color: #808080;" title="Piedra (3)">
+                <div class="block-count" id="count-stone">10</div>
+            </div>
+            <div class="block-type" data-type="wood" style="background-color: #8B4513;" title="Madera (4)">
+                <div class="block-count" id="count-wood">10</div>
+            </div>
+            <div class="block-type" data-type="brick" style="background-color: #B22222;" title="Ladrillo (5)">
+                <div class="block-count" id="count-brick">10</div>
+            </div>
+        </div>
+        <div id="inventory">
+            Inventario - Usa Q para tirar bloques seleccionados
+        </div>
+        <div id="performance">
+            <div>FPS: <span id="fps">0</span></div>
+            <div>Bloques: <span id="blockCountDisplay">0</span></div>
+            <div>Estado: <span id="status">Óptimo</span></div>
+        </div>
+        <div id="chunkInfo">
+            <div>Chunk Actual: <span id="currentChunk">0,0</span></div>
+            <div>Borde Cercano: <span id="nearestBorder">Ninguno</span></div>
+            <div>Distancia al Borde: <span id="borderDistance">-</span></div>
+        </div>
+        <div id="chunkDebug">
+            <div><strong>CHUNKS DINÁMICOS:</strong></div>
+            <div>Cargados: <span id="loadedChunksCount">1</span></div>
+            <div>En Memoria: <span id="cachedChunksCount">0</span></div>
+            <div>Última Acción: <span id="lastChunkAction">-</span></div>
+        </div>
+        <div id="jumpIndicator">
+            <div>Estado: <span id="jumpStatus">En suelo</span></div>
+            <div>Altura Máx: <span id="maxJumpHeight">3.5 bloques</span></div>
+            <div>Velocidad Y: <span id="verticalSpeed">0.00</span></div>
+            <div>Tipo: <span id="jumpType">Normal</span></div>
+        </div>
+        <div id="movementInfo">
+            <div><strong>Saltos Mejorados:</strong></div>
+            <div>ESPACIO: <span class="jump-type">Salto normal (2.5 bloques)</span></div>
+            <div>W+ESPACIO: <span class="jump-type">Salto adelante (3 bloques)</span></div>
+            <div>SHIFT+W+ESPACIO: <span class="super-jump">SUPER SALTO! (3.5 bloques)</span></div>
+            <div>S+ESPACIO: Salto atrás | A/D+ESPACIO: Saltos laterales</div>
+        </div>
+        <div id="worldBorder"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // Variables del juego
+        let scene, camera, renderer;
+        let player, enemies = [], bullets = [];
+        let keys = {};
+        let score = 0, health = 100;
+        let isGameActive = false;
+        let mouseX = 0, mouseY = 0;
+        let currentAmmo = 30;
+        let totalAmmo = 90;
+        let isReloading = false;
+        let playerVelocity = new THREE.Vector3();
+        let isPlayerOnGround = false;
+        let missionInfo, worldBorder;
+        let lastTime = 0;
+        let enemySpawnTimer = 0;
+        let frameCount = 0;
+        let lastFpsUpdate = 0;
+        let lastChunkCheck = 0;
+
+        // Sistema de chunks con generación inteligente
+        let worldBlocks = new Map();
+        let loadedChunks = new Map();
+        let chunkCache = new Map();
+        let selectedBlockType = 'grass';
+        let currentBreakingBlock = null;
+        let breakingStartTime = 0;
+        
+        // CONFIGURACIÓN
+        const CHUNK_SIZE = 25;
+        const CHUNK_HEIGHT = 12;
+        const BORDER_THRESHOLD = 8;
+        const MAX_LOADED_CHUNKS = 9;
+        const CHUNK_LOAD_DISTANCE = 1;
+        const CHUNK_UNLOAD_DISTANCE = 2;
+
+        // FÍSICA DEL SALTO MEJORADA
+        const JUMP_FORCE_NORMAL = 0.65;
+        const JUMP_FORCE_BOOSTED = 0.75;
+        const JUMP_FORCE_SUPER = 0.85;
+        const JUMP_BOOST_FORCE = 0.15;
+        const SUPER_JUMP_BOOST = 0.25;
+        const GRAVITY = 0.032;
+        const TERMINAL_VELOCITY = -1.0;
+        const PLAYER_HEIGHT = 1.8;
+        const AIR_CONTROL = 0.6;
+
+        // Variables para el personaje en tercera persona
+        let playerCharacter;
+        let isThirdPerson = false;
+        let thirdPersonDistance = 5; // Variable para controlar la distancia
+        const THIRD_PERSON_DISTANCE_MIN = 3;
+        const THIRD_PERSON_DISTANCE_MAX = 15;
+        const THIRD_PERSON_HEIGHT = 2;
+
+        // Colisiones del personaje
+        let playerCollisionBox;
+
+        // Variables para animaciones del personaje
+        let isWalking = false;
+        let walkAnimationTime = 0;
+        let leftArm, rightArm, leftLeg, rightLeg;
+
+        // Inventario del jugador
+        let playerInventory = {
+            'grass': 10,
+            'dirt': 10,
+            'stone': 10,
+            'wood': 10,
+            'brick': 10
+        };
+
+        // TEXTURAS ESTÁTICAS - SIN ANIMACIÓN
+        let blockMaterials = {};
+
+        // Geometrías
+        const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
+        const bulletGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+        const bulletMaterial = new THREE.MeshLambertMaterial({ color: 0xffff00 });
+        const enemyGeometry = new THREE.BoxGeometry(0.8, 1.8, 0.4);
+        const enemyMaterial = new THREE.MeshLambertMaterial({ color: 0x556B2F });
+        const headGeometry = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+        const headMaterial = new THREE.MeshLambertMaterial({ color: 0xffdbac });
+
+        // Pistola 3D en vista FPS
+        let gun;
+        let gunRecoil = 0;
+        let gunBob = 0;
+        let isGunMoving = false;
+
+        // Outline para bloque seleccionado
+        let blockOutline;
+
+        // Sistema de colisiones mejorado
+        let collisionBoxes = new Map();
+
+        // Variables para el salto direccional
+        let jumpDirection = new THREE.Vector3();
+        let isDirectionalJump = false;
+        let currentJumpType = "Normal";
+
+        // Inicializar el juego
+        function init() {
+            // Crear materiales con texturas estáticas
+            createStaticTextures();
+            
+            // Crear escena
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 25, 80);
+            
+            // Crear cámara
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(12, 8, 12);
+
+            // Crear renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('gameCanvas'),
+                antialias: false,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(1);
+            renderer.shadowMap.enabled = false;
+
+            // Configurar luces
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.9);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight.position.set(50, 100, 50);
+            scene.add(directionalLight);
+
+            // Crear elementos de UI
+            missionInfo = document.getElementById('missionInfo');
+            worldBorder = document.getElementById('worldBorder');
+
+            // Crear personaje del jugador (inicialmente oculto)
+            createPlayerCharacter();
+
+            // Crear outline de bloque
+            createBlockOutline();
+
+            // Crear pistola 3D en vista FPS
+            createFPSGun();
+
+            // El jugador es la cámara
+            player = camera;
+
+            // Generar chunk inicial
+            generateChunk(0, 0);
+
+            // Configurar eventos
+            setupEventListeners();
+            setupBlockSelection();
+
+            // Actualizar inventario
+            updateInventoryDisplay();
+
+            console.log("Juego con pistola FPS iniciado");
+            
+            // Iniciar bucle de juego
+            animate(0);
+        }
+
+        function createPlayerCharacter() {
+            // Crear un grupo para el personaje
+            playerCharacter = new THREE.Group();
+            
+            // Materiales para el personaje
+            const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x0000ff });
+            const headMaterial = new THREE.MeshLambertMaterial({ color: 0xffdbac });
+            const legMaterial = new THREE.MeshLambertMaterial({ color: 0x4444ff });
+            
+            // Cabeza
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(0.6, 0.6, 0.6),
+                headMaterial
+            );
+            head.position.y = 1.7;
+            
+            // Cuerpo
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(0.8, 0.8, 0.4),
+                bodyMaterial
+            );
+            body.position.y = 1.0;
+            
+            // Brazos
+            leftArm = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 1.0, 0.3),
+                bodyMaterial
+            );
+            leftArm.position.set(-0.6, 1.0, 0);
+            
+            rightArm = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 1.0, 0.3),
+                bodyMaterial
+            );
+            rightArm.position.set(0.6, 1.0, 0);
+            
+            // Piernas
+            leftLeg = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 1.0, 0.3),
+                legMaterial
+            );
+            leftLeg.position.set(-0.2, 0.0, 0);
+            
+            rightLeg = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 1.0, 0.3),
+                legMaterial
+            );
+            rightLeg.position.set(0.2, 0.0, 0);
+            
+            // Añadir todas las partes al grupo
+            playerCharacter.add(head);
+            playerCharacter.add(body);
+            playerCharacter.add(leftArm);
+            playerCharacter.add(rightArm);
+            playerCharacter.add(leftLeg);
+            playerCharacter.add(rightLeg);
+            
+            // Posicionar el personaje en la misma posición que la cámara
+            playerCharacter.position.copy(camera.position);
+            playerCharacter.position.y -= PLAYER_HEIGHT;
+            
+            // Crear caja de colisión para el personaje
+            playerCollisionBox = new THREE.Box3().setFromObject(playerCharacter);
+            
+            // Ocultar el personaje en primera persona
+            playerCharacter.visible = false;
+            
+            // Añadir el personaje a la escena
+            scene.add(playerCharacter);
+            
+            console.log("Personaje del jugador creado correctamente");
+        }
+
+        function toggleCameraMode() {
+            isThirdPerson = !isThirdPerson;
+            
+            if (isThirdPerson) {
+                // Cambiar a tercera persona
+                document.getElementById('cameraStatus').textContent = 'Tercera Persona';
+                
+                // Ocultar la pistola en tercera persona
+                if (gun) {
+                    gun.visible = false;
+                }
+                
+                // Ocultar el crosshair en tercera persona
+                document.querySelector('.crosshair').style.display = 'none';
+                
+                // Mostrar el personaje en tercera persona
+                playerCharacter.visible = true;
+                
+                // CORRECCIÓN: Sin teletransporte - posición correcta
+                playerCharacter.position.x = camera.position.x;
+                playerCharacter.position.z = camera.position.z;
+                playerCharacter.position.y = camera.position.y - PLAYER_HEIGHT;
+                
+                console.log("Cambiado a vista de tercera persona");
+            } else {
+                // Cambiar a primera persona
+                document.getElementById('cameraStatus').textContent = 'Primera Persona';
+                
+                // Mostrar la pistola en primera persona
+                if (gun) {
+                    gun.visible = true;
+                }
+                
+                // Mostrar el crosshair en primera persona
+                document.querySelector('.crosshair').style.display = 'block';
+                
+                // Ocultar el personaje en primera persona
+                playerCharacter.visible = false;
+                
+                // CORRECCIÓN: Sin teletransporte - posición correcta  
+                camera.position.x = playerCharacter.position.x;
+                camera.position.z = playerCharacter.position.z;
+                camera.position.y = playerCharacter.position.y + PLAYER_HEIGHT;
+                
+                console.log("Cambiado a vista de primera persona");
+            }
+        }
+
+        function updateThirdPersonCamera() {
+            if (!isThirdPerson) return;
+            
+            // Obtener la dirección hacia donde mira el jugador
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            
+            // Posicionar la cámara detrás del personaje con la distancia configurada
+            const targetPosition = new THREE.Vector3();
+            targetPosition.copy(playerCharacter.position);
+            targetPosition.y += THIRD_PERSON_HEIGHT;
+            targetPosition.sub(direction.multiplyScalar(thirdPersonDistance));
+            
+            // Suavizar el movimiento de la cámara
+            camera.position.lerp(targetPosition, 0.1);
+            
+            // Hacer que la cámara mire al personaje
+            camera.lookAt(playerCharacter.position.x, playerCharacter.position.y + THIRD_PERSON_HEIGHT, playerCharacter.position.z);
+        }
+
+        function updateWalkingAnimation(deltaTime) {
+            if (!isThirdPerson || !leftArm) return;
+            
+            const isMoving = (keys['keyw'] || keys['keys'] || keys['keya'] || keys['keyd']) && isPlayerOnGround;
+            
+            if (isMoving) {
+                isWalking = true;
+                walkAnimationTime += deltaTime * 8;
+                
+                // Animación de caminar simple
+                const swing = Math.sin(walkAnimationTime) * 0.4;
+                
+                leftArm.rotation.x = swing;
+                rightArm.rotation.x = -swing;
+                leftLeg.rotation.x = -swing;
+                rightLeg.rotation.x = swing;
+            } else {
+                isWalking = false;
+                // Volver a posición neutral suavemente
+                leftArm.rotation.x *= 0.9;
+                rightArm.rotation.x *= 0.9;
+                leftLeg.rotation.x *= 0.9;
+                rightLeg.rotation.x *= 0.9;
+            }
+        }
+
+        function handleMouseWheel(event) {
+            if (!isThirdPerson) return;
+            
+            // Prevenir el comportamiento por defecto del scroll
+            event.preventDefault();
+            
+            // Ajustar la distancia de la cámara según la dirección del scroll
+            if (event.deltaY < 0) {
+                // Scroll hacia arriba - acercar
+                thirdPersonDistance = Math.max(THIRD_PERSON_DISTANCE_MIN, thirdPersonDistance - 0.5);
+            } else {
+                // Scroll hacia abajo - alejar
+                thirdPersonDistance = Math.min(THIRD_PERSON_DISTANCE_MAX, thirdPersonDistance + 0.5);
+            }
+            
+            console.log("Distancia de cámara: " + thirdPersonDistance);
+        }
+
+        function checkPlayerCollision(position) {
+            // Crear una caja de colisión para el personaje en la posición dada
+            const playerBox = new THREE.Box3();
+            playerBox.setFromCenterAndSize(
+                new THREE.Vector3(position.x, position.y + PLAYER_HEIGHT/2, position.z),
+                new THREE.Vector3(0.8, PLAYER_HEIGHT, 0.8)
+            );
+            
+            // Verificar colisión con todos los bloques
+            for (const [key, blockBox] of collisionBoxes) {
+                if (playerBox.intersectsBox(blockBox)) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function checkPlayerCollisionAt(position) {
+            return checkPlayerCollision(position);
+        }
+
+        function createStaticTextures() {
+            // Crear materiales con colores sólidos
+            blockMaterials = {
+                'grass': [
+                    new THREE.MeshLambertMaterial({ color: 0x4CAF50 }), // right
+                    new THREE.MeshLambertMaterial({ color: 0x4CAF50 }), // left
+                    new THREE.MeshLambertMaterial({ color: 0x66BB6A }), // top
+                    new THREE.MeshLambertMaterial({ color: 0x8B4513 }), // bottom
+                    new THREE.MeshLambertMaterial({ color: 0x4CAF50 }), // front
+                    new THREE.MeshLambertMaterial({ color: 0x4CAF50 })  // back
+                ],
+                'dirt': new THREE.MeshLambertMaterial({ color: 0x8B4513 }),
+                'stone': new THREE.MeshLambertMaterial({ color: 0x9E9E9E }),
+                'wood': new THREE.MeshLambertMaterial({ color: 0x8B4513 }),
+                'brick': new THREE.MeshLambertMaterial({ color: 0xF44336 }),
+                'sand': new THREE.MeshLambertMaterial({ color: 0xFFD54F }),
+                'water': new THREE.MeshLambertMaterial({ 
+                    color: 0x4682b4, 
+                    transparent: true, 
+                    opacity: 0.7 
+                })
+            };
+
+            console.log("Texturas estáticas creadas correctamente");
+        }
+
+        function createFPSGun() {
+            // Crear un grupo para la pistola
+            gun = new THREE.Group();
+            
+            // Materiales para la pistola
+            const gunMetalMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+            const gunWoodMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+            const gunDetailMaterial = new THREE.MeshLambertMaterial({ color: 0x666666 });
+            
+            // Cuerpo principal de la pistola (más grande para vista FPS)
+            const gunBody = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 0.15, 1.2),
+                gunMetalMaterial
+            );
+            gunBody.position.z = -0.6;
+            
+            // Cañón más largo y visible
+            const gunBarrel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.05, 0.8, 8),
+                gunMetalMaterial
+            );
+            gunBarrel.rotation.x = Math.PI / 2;
+            gunBarrel.position.z = -1.2;
+            
+            // Empuñadura más grande
+            const gunGrip = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.4, 0.25),
+                gunWoodMaterial
+            );
+            gunGrip.position.y = -0.25;
+            gunGrip.position.z = -0.3;
+            
+            // Gatillo más visible
+            const gunTrigger = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.15, 0.08),
+                gunDetailMaterial
+            );
+            gunTrigger.position.y = -0.2;
+            gunTrigger.position.z = -0.1;
+            
+            // Mirilla
+            const gunSight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, 0.05, 0.1),
+                gunDetailMaterial
+            );
+            gunSight.position.y = 0.1;
+            gunSight.position.z = -0.3;
+            
+            // Añadir todas las partes al grupo
+            gun.add(gunBody);
+            gun.add(gunBarrel);
+            gun.add(gunGrip);
+            gun.add(gunTrigger);
+            gun.add(gunSight);
+            
+            // Posicionar la pistola en vista FPS (parte inferior derecha de la pantalla)
+            gun.position.set(0.4, -0.3, -0.8);
+            
+            // Rotar ligeramente para mejor vista
+            gun.rotation.y = -0.1;
+            
+            // Añadir la pistola a la cámara
+            camera.add(gun);
+            
+            console.log("Pistola FPS creada correctamente");
+        }
+
+        function updateGunPosition(deltaTime) {
+            if (!isGameActive || isThirdPerson) return;
+            
+            // Efecto de retroceso al disparar
+            if (gunRecoil > 0) {
+                gunRecoil -= deltaTime * 10;
+                gun.position.z = -0.8 + gunRecoil * 0.3;
+            } else {
+                gunRecoil = 0;
+            }
+            
+            // Efecto de movimiento al caminar
+            if ((keys['keyw'] || keys['keys'] || keys['keya'] || keys['keyd']) && isPlayerOnGround) {
+                gunBob += deltaTime * 10;
+                gun.position.y = -0.3 + Math.sin(gunBob) * 0.05;
+                isGunMoving = true;
+            } else {
+                // Suavizar el regreso a la posición original
+                if (isGunMoving) {
+                    gun.position.y += (-0.3 - gun.position.y) * deltaTime * 5;
+                    if (Math.abs(gun.position.y + 0.3) < 0.01) {
+                        gun.position.y = -0.3;
+                        isGunMoving = false;
+                    }
+                }
+            }
+            
+            // Efecto de caída/aterrizaje
+            if (!isPlayerOnGround && playerVelocity.y < -0.2) {
+                gun.rotation.x = 0.1;
+            } else {
+                gun.rotation.x = 0;
+            }
+        }
+
+        function createBlockOutline() {
+            const outlineGeometry = new THREE.BoxGeometry(1.02, 1.02, 1.02);
+            const outlineMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00ff00, 
+                side: THREE.BackSide,
+                transparent: true,
+                opacity: 0.8
+            });
+            blockOutline = new THREE.Mesh(outlineGeometry, outlineMaterial);
+            blockOutline.visible = false;
+            scene.add(blockOutline);
+        }
+
+        function updateInventoryDisplay() {
+            for (const [blockType, count] of Object.entries(playerInventory)) {
+                const countElement = document.getElementById(`count-${blockType}`);
+                if (countElement) {
+                    countElement.textContent = count;
+                    if (count === 0) {
+                        countElement.style.color = '#ff4444';
+                    } else {
+                        countElement.style.color = 'white';
+                    }
+                }
+            }
+        }
+
+        function addToInventory(blockType, amount = 1) {
+            if (playerInventory.hasOwnProperty(blockType)) {
+                playerInventory[blockType] += amount;
+                updateInventoryDisplay();
+                return true;
+            }
+            return false;
+        }
+
+        function useFromInventory(blockType) {
+            if (playerInventory[blockType] > 0) {
+                playerInventory[blockType]--;
+                updateInventoryDisplay();
+                return true;
+            }
+            return false;
+        }
+
+        function dropBlock() {
+            if (playerInventory[selectedBlockType] > 0) {
+                const direction = new THREE.Vector3();
+                camera.getWorldDirection(direction);
+                
+                const droppedBlock = new THREE.Mesh(blockGeometry, blockMaterials[selectedBlockType]);
+                droppedBlock.position.copy(camera.position);
+                droppedBlock.position.add(direction.multiplyScalar(2));
+                
+                droppedBlock.userData = {
+                    type: selectedBlockType,
+                    velocity: direction.multiplyScalar(0.1),
+                    isDropped: true,
+                    lifetime: 3000
+                };
+                
+                scene.add(droppedBlock);
+                playerInventory[selectedBlockType]--;
+                updateInventoryDisplay();
+            }
+        }
+
+        function getChunkKey(chunkX, chunkZ) {
+            return `${chunkX},${chunkZ}`;
+        }
+
+        function getChunkFromWorldPos(x, z) {
+            return {
+                x: Math.floor(x / CHUNK_SIZE),
+                z: Math.floor(z / CHUNK_SIZE)
+            };
+        }
+
+        function checkAndGenerateChunks() {
+            const playerChunk = getChunkFromWorldPos(camera.position.x, camera.position.z);
+            
+            const bounds = getWorldBounds();
+            const playerX = camera.position.x;
+            const playerZ = camera.position.z;
+            
+            let nearestBorder = null;
+            let minDistance = Infinity;
+            
+            const edges = [
+                { type: 'oeste', distance: playerX - bounds.minX, chunkOffset: { x: -1, z: 0 } },
+                { type: 'este', distance: bounds.maxX - playerX, chunkOffset: { x: 1, z: 0 } },
+                { type: 'norte', distance: playerZ - bounds.minZ, chunkOffset: { x: 0, z: -1 } },
+                { type: 'sur', distance: bounds.maxZ - playerZ, chunkOffset: { x: 0, z: 1 } }
+            ];
+            
+            for (const edge of edges) {
+                if (edge.distance < minDistance) {
+                    minDistance = edge.distance;
+                    nearestBorder = edge;
+                }
+            }
+            
+            updateBorderDisplay(nearestBorder, minDistance);
+            
+            if (nearestBorder && minDistance < BORDER_THRESHOLD) {
+                const newChunkX = playerChunk.x + nearestBorder.chunkOffset.x;
+                const newChunkZ = playerChunk.z + nearestBorder.chunkOffset.z;
+                
+                if (!loadedChunks.has(getChunkKey(newChunkX, newChunkZ)) && loadedChunks.size < MAX_LOADED_CHUNKS) {
+                    generateChunk(newChunkX, newChunkZ);
+                    updateLastAction(`Generado: ${newChunkX},${newChunkZ}`);
+                }
+            }
+            
+            manageChunkLoading(playerChunk.x, playerChunk.z);
+            
+            return false;
+        }
+
+        function manageChunkLoading(playerChunkX, playerChunkZ) {
+            const chunksToKeep = new Set();
+            
+            for (let x = playerChunkX - CHUNK_LOAD_DISTANCE; x <= playerChunkX + CHUNK_LOAD_DISTANCE; x++) {
+                for (let z = playerChunkZ - CHUNK_LOAD_DISTANCE; z <= playerChunkZ + CHUNK_LOAD_DISTANCE; z++) {
+                    const chunkKey = getChunkKey(x, z);
+                    chunksToKeep.add(chunkKey);
+                    
+                    if (!loadedChunks.has(chunkKey) && chunkCache.has(chunkKey)) {
+                        loadChunkFromCache(x, z);
+                    }
+                }
+            }
+            
+            const chunksToUnload = [];
+            for (const [chunkKey, chunkData] of loadedChunks) {
+                if (!chunksToKeep.has(chunkKey)) {
+                    chunksToUnload.push({ key: chunkKey, data: chunkData });
+                }
+            }
+            
+            for (const { key, data } of chunksToUnload) {
+                unloadChunk(key, data);
+            }
+            
+            updateChunkDebug();
+        }
+
+        function unloadChunk(chunkKey, chunkData) {
+            console.log(`Descargando chunk: ${chunkKey}`);
+            
+            const cacheData = {
+                blocks: [],
+                x: chunkData.x,
+                z: chunkData.z
+            };
+            
+            for (const blockKey of chunkData.blockKeys) {
+                if (worldBlocks.has(blockKey)) {
+                    const blockData = worldBlocks.get(blockKey);
+                    cacheData.blocks.push({
+                        x: blockData.mesh.position.x,
+                        y: blockData.mesh.position.y,
+                        z: blockData.mesh.position.z,
+                        type: blockData.type
+                    });
+                    
+                    scene.remove(blockData.mesh);
+                    worldBlocks.delete(blockKey);
+                    collisionBoxes.delete(blockKey);
+                }
+            }
+            
+            chunkCache.set(chunkKey, cacheData);
+            loadedChunks.delete(chunkKey);
+            
+            updateLastAction(`Descargado: ${chunkKey}`);
+        }
+
+        function loadChunkFromCache(chunkX, chunkZ) {
+            const chunkKey = getChunkKey(chunkX, chunkZ);
+            const cacheData = chunkCache.get(chunkKey);
+            
+            if (!cacheData) return false;
+            
+            const chunkData = {
+                x: chunkX,
+                z: chunkZ,
+                blockKeys: []
+            };
+            
+            for (const blockInfo of cacheData.blocks) {
+                createBlock(blockInfo.x, blockInfo.y, blockInfo.z, blockInfo.type, chunkData);
+            }
+            
+            loadedChunks.set(chunkKey, chunkData);
+            chunkCache.delete(chunkKey);
+            
+            updateLastAction(`Cargado: ${chunkKey}`);
+            return true;
+        }
+
+        function updateLastAction(action) {
+            document.getElementById('lastChunkAction').textContent = action;
+        }
+
+        function updateChunkDebug() {
+            document.getElementById('loadedChunksCount').textContent = loadedChunks.size;
+            document.getElementById('cachedChunksCount').textContent = chunkCache.size;
+        }
+
+        function getWorldBounds() {
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            
+            for (const chunkKey of loadedChunks.keys()) {
+                const [chunkX, chunkZ] = chunkKey.split(',').map(Number);
+                minX = Math.min(minX, chunkX);
+                maxX = Math.max(maxX, chunkX);
+                minZ = Math.min(minZ, chunkZ);
+                maxZ = Math.max(maxZ, chunkZ);
+            }
+            
+            return {
+                minX: minX * CHUNK_SIZE,
+                maxX: (maxX + 1) * CHUNK_SIZE,
+                minZ: minZ * CHUNK_SIZE,
+                maxZ: (maxZ + 1) * CHUNK_SIZE
+            };
+        }
+
+        function updateBorderDisplay(border, distance) {
+            const borderElement = document.getElementById('nearestBorder');
+            const distanceElement = document.getElementById('borderDistance');
+            
+            if (border) {
+                borderElement.textContent = border.type;
+                distanceElement.textContent = distance.toFixed(1);
+                worldBorder.style.display = 'block';
+            } else {
+                borderElement.textContent = 'Ninguno';
+                distanceElement.textContent = '-';
+                worldBorder.style.display = 'none';
+            }
+        }
+
+        function generateChunk(chunkX, chunkZ) {
+            const chunkKey = getChunkKey(chunkX, chunkZ);
+            if (loadedChunks.has(chunkKey)) return;
+            
+            const chunkData = {
+                x: chunkX,
+                z: chunkZ,
+                blockKeys: []
+            };
+            
+            loadedChunks.set(chunkKey, chunkData);
+            
+            const biome = getBiome(chunkX, chunkZ);
+            
+            for (let x = 0; x < CHUNK_SIZE; x++) {
+                for (let z = 0; z < CHUNK_SIZE; z++) {
+                    const worldX = chunkX * CHUNK_SIZE + x;
+                    const worldZ = chunkZ * CHUNK_SIZE + z;
+                    generateColumn(worldX, worldZ, biome, chunkData);
+                }
+            }
+            
+            if (Math.random() < 0.3) {
+                generateStructures(chunkX, chunkZ, biome, chunkData);
+            }
+            
+            updateChunkCounter();
+            updateBlockCounter();
+            updateCurrentChunkDisplay();
+            
+            console.log(`Chunk generado: ${chunkX}, ${chunkZ}`);
+        }
+
+        function getBiome(chunkX, chunkZ) {
+            const noise = Math.sin(chunkX * 0.1) * Math.cos(chunkZ * 0.1);
+            if (noise > 0.5) return 'forest';
+            if (noise > 0) return 'plains';
+            if (noise > -0.4) return 'desert';
+            return 'mountains';
+        }
+
+        function generateColumn(worldX, worldZ, biome, chunkData) {
+            let baseHeight = 5;
+            const noise = Math.sin(worldX * 0.05) * Math.cos(worldZ * 0.05);
+            
+            switch(biome) {
+                case 'mountains':
+                    baseHeight += Math.floor(noise * 6) + 4;
+                    break;
+                case 'forest':
+                    baseHeight += Math.floor(noise * 3) + 2;
+                    break;
+                case 'desert':
+                    baseHeight += Math.floor(noise * 2) + 1;
+                    break;
+                default: // plains
+                    baseHeight += Math.floor(noise * 2) + 1;
+            }
+            
+            baseHeight = Math.min(baseHeight, CHUNK_HEIGHT - 1);
+            
+            for (let y = 0; y <= baseHeight; y++) {
+                let blockType = getBlockType(y, baseHeight, biome);
+                createBlock(worldX, y, worldZ, blockType, chunkData);
+            }
+        }
+
+        function getBlockType(y, surfaceY, biome) {
+            if (y === surfaceY) {
+                switch(biome) {
+                    case 'desert': return 'sand';
+                    default: return 'grass';
+                }
+            } else if (y > surfaceY - 2) {
+                return 'dirt';
+            } else {
+                return 'stone';
+            }
+        }
+
+        function generateStructures(chunkX, chunkZ, biome, chunkData) {
+            if ((biome === 'forest' || biome === 'plains') && Math.random() < 0.5) {
+                const x = chunkX * CHUNK_SIZE + 5 + Math.floor(Math.random() * (CHUNK_SIZE - 10));
+                const z = chunkZ * CHUNK_SIZE + 5 + Math.floor(Math.random() * (CHUNK_SIZE - 10));
+                generateTree(x, z, chunkData);
+            }
+        }
+
+        function generateTree(worldX, worldZ, chunkData) {
+            let surfaceY = 0;
+            for (let y = CHUNK_HEIGHT - 1; y >= 0; y--) {
+                const key = `${worldX},${y},${worldZ}`;
+                if (worldBlocks.has(key)) {
+                    surfaceY = y;
+                    break;
+                }
+            }
+            
+            const treeHeight = 3;
+            
+            // Tronco
+            for (let y = surfaceY + 1; y <= surfaceY + treeHeight; y++) {
+                createBlock(worldX, y, worldZ, 'wood', chunkData);
+            }
+            
+            // Copa simple
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dz = -1; dz <= 1; dz++) {
+                    if (Math.abs(dx) + Math.abs(dz) <= 1) {
+                        createBlock(worldX + dx, surfaceY + treeHeight + 1, worldZ + dz, 'grass', chunkData);
+                    }
+                }
+            }
+        }
+
+        function createBlock(x, y, z, type, chunkData) {
+            const key = `${x},${y},${z}`;
+            if (worldBlocks.has(key)) return;
+            
+            let block;
+            
+            if (type === 'grass' && Array.isArray(blockMaterials[type])) {
+                block = new THREE.Mesh(blockGeometry, blockMaterials[type]);
+            } else {
+                block = new THREE.Mesh(blockGeometry, blockMaterials[type]);
+            }
+            
+            block.position.set(x, y, z);
+            
+            block.userData = {
+                type: type,
+                isBlock: true,
+                boundingBox: new THREE.Box3().setFromObject(block)
+            };
+            
+            scene.add(block);
+            worldBlocks.set(key, { mesh: block, type: type });
+            
+            const box = new THREE.Box3().setFromObject(block);
+            collisionBoxes.set(key, box);
+            
+            if (chunkData) {
+                chunkData.blockKeys.push(key);
+            }
+            
+            return true;
+        }
+
+        function removeBlock(x, y, z) {
+            const key = `${x},${y},${z}`;
+            if (worldBlocks.has(key)) {
+                const blockData = worldBlocks.get(key);
+                
+                addToInventory(blockData.type, 1);
+                
+                scene.remove(blockData.mesh);
+                worldBlocks.delete(key);
+                collisionBoxes.delete(key);
+                
+                for (const [chunkKey, chunkData] of loadedChunks) {
+                    const index = chunkData.blockKeys.indexOf(key);
+                    if (index !== -1) {
+                        chunkData.blockKeys.splice(index, 1);
+                        break;
+                    }
+                }
+                
+                updateBlockCounter();
+                return true;
+            }
+            return false;
+        }
+
+        function updateBlockCounter() {
+            const blockCount = worldBlocks.size;
+            document.getElementById('blockCount').textContent = blockCount;
+            document.getElementById('blockCountDisplay').textContent = blockCount;
+            
+            const statusElement = document.getElementById('status');
+            if (blockCount < 1500) {
+                statusElement.textContent = 'Óptimo';
+                statusElement.style.color = '#00ff00';
+            } else if (blockCount < 3000) {
+                statusElement.textContent = 'Bueno';
+                statusElement.style.color = '#ffff00';
+            } else {
+                statusElement.textContent = 'Pesado';
+                statusElement.style.color = '#ff0000';
+            }
+        }
+
+        function updateChunkCounter() {
+            document.getElementById('chunkCount').textContent = loadedChunks.size;
+        }
+
+        function updateCurrentChunkDisplay() {
+            const playerChunk = getChunkFromWorldPos(camera.position.x, camera.position.z);
+            document.getElementById('currentChunk').textContent = `${playerChunk.x},${playerChunk.z}`;
+        }
+
+        function updateJumpIndicator() {
+            const jumpStatusElement = document.getElementById('jumpStatus');
+            const verticalSpeedElement = document.getElementById('verticalSpeed');
+            const jumpTypeElement = document.getElementById('jumpType');
+            
+            if (isPlayerOnGround) {
+                jumpStatusElement.textContent = 'En suelo';
+                jumpStatusElement.style.color = '#00ff00';
+            } else if (playerVelocity.y > 0) {
+                jumpStatusElement.textContent = 'Saltando ↑';
+                jumpStatusElement.style.color = '#ffff00';
+            } else {
+                jumpStatusElement.textContent = 'Cayendo ↓';
+                jumpStatusElement.style.color = '#ff4444';
+            }
+            
+            verticalSpeedElement.textContent = playerVelocity.y.toFixed(2);
+            jumpTypeElement.textContent = currentJumpType;
+            
+            if (currentJumpType === "SUPER SALTO!") {
+                jumpTypeElement.style.color = '#ff4444';
+                jumpTypeElement.style.fontWeight = 'bold';
+            } else if (currentJumpType === "Salto Adelante") {
+                jumpTypeElement.style.color = '#ffff00';
+            } else {
+                jumpTypeElement.style.color = '#ffffff';
+            }
+        }
+
+        function updatePerformance(currentTime) {
+            frameCount++;
+            
+            if (currentTime - lastFpsUpdate >= 1000) {
+                const fps = Math.round((frameCount * 1000) / (currentTime - lastFpsUpdate));
+                document.getElementById('fps').textContent = fps;
+                frameCount = 0;
+                lastFpsUpdate = currentTime;
+            }
+        }
+
+        function setupBlockSelection() {
+            const blockTypes = document.querySelectorAll('.block-type');
+            blockTypes.forEach(block => {
+                block.addEventListener('click', () => {
+                    blockTypes.forEach(b => b.classList.remove('selected'));
+                    block.classList.add('selected');
+                    selectedBlockType = block.dataset.type;
+                });
+            });
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.code >= 'Digit1' && e.code <= 'Digit5') {
+                    const index = parseInt(e.code[5]) - 1;
+                    if (blockTypes[index]) {
+                        blockTypes.forEach(b => b.classList.remove('selected'));
+                        blockTypes[index].classList.add('selected');
+                        selectedBlockType = blockTypes[index].dataset.type;
+                    }
+                }
+                
+                if (e.code === 'KeyQ') {
+                    dropBlock();
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            document.addEventListener('keydown', (e) => {
+                keys[e.code.toLowerCase()] = true;
+                
+                if (e.code === 'KeyR' && !isReloading) {
+                    reload();
+                }
+                
+                if (e.code === 'KeyP' && isGameActive) {
+                    toggleCameraMode();
+                }
+                
+                if (e.code === 'Space') {
+                    if (!isGameActive) {
+                        startGame();
+                    } else if (isPlayerOnGround) {
+                        let jumpForce = JUMP_FORCE_NORMAL;
+                        let boostForce = JUMP_BOOST_FORCE;
+                        currentJumpType = "Normal";
+                        
+                        if (keys['shiftleft'] && keys['keyw']) {
+                            jumpForce = JUMP_FORCE_SUPER;
+                            boostForce = SUPER_JUMP_BOOST;
+                            currentJumpType = "SUPER SALTO!";
+                            console.log("¡SUPER SALTO ACTIVADO! Fuerza: " + jumpForce);
+                        }
+                        else if (keys['keyw']) {
+                            jumpForce = JUMP_FORCE_BOOSTED;
+                            currentJumpType = "Salto Adelante";
+                            console.log("Salto adelante! Fuerza: " + jumpForce);
+                        }
+                        
+                        playerVelocity.y = jumpForce;
+                        isPlayerOnGround = false;
+                        
+                        let hasDirectionalInput = false;
+                        jumpDirection.set(0, 0, 0);
+                        
+                        if (keys['keyw']) {
+                            jumpDirection.z -= boostForce;
+                            hasDirectionalInput = true;
+                        }
+                        if (keys['keys']) {
+                            jumpDirection.z += boostForce;
+                            hasDirectionalInput = true;
+                        }
+                        if (keys['keya']) {
+                            jumpDirection.x -= boostForce;
+                            hasDirectionalInput = true;
+                        }
+                        if (keys['keyd']) {
+                            jumpDirection.x += boostForce;
+                            hasDirectionalInput = true;
+                        }
+                        
+                        if (hasDirectionalInput) {
+                            isDirectionalJump = true;
+                            
+                            const direction = new THREE.Vector3();
+                            camera.getWorldDirection(direction);
+                            direction.y = 0;
+                            direction.normalize();
+                            
+                            const right = new THREE.Vector3();
+                            right.crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+                            
+                            const forwardComponent = -jumpDirection.z;
+                            const rightComponent = jumpDirection.x;
+                            
+                            playerVelocity.add(direction.multiplyScalar(forwardComponent * 1.8));
+                            playerVelocity.add(right.multiplyScalar(rightComponent * 1.8));
+                        }
+                    }
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                keys[e.code.toLowerCase()] = false;
+                
+                if (e.code === 'Space') {
+                    isDirectionalJump = false;
+                    currentJumpType = "Normal";
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (document.pointerLockElement === document.body) {
+                    mouseX -= e.movementX * 0.002;
+                    mouseY -= e.movementY * 0.002;
+                    mouseY = Math.max(-Math.PI/2, Math.min(Math.PI/2, mouseY));
+                }
+            });
+
+            // Evento para la rueda del ratón
+            document.addEventListener('wheel', handleMouseWheel, { passive: false });
+
+            document.addEventListener('mousedown', (e) => {
+                if (!isGameActive || isReloading) return;
+                
+                if (!document.pointerLockElement) {
+                    document.body.requestPointerLock();
+                }
+                
+                if (e.button === 0) {
+                    shoot();
+                } else if (e.button === 2) {
+                    placeBlock();
+                }
+            });
+
+            document.addEventListener('mouseup', (e) => {
+                if (e.button === 0) {
+                    // Para el rompimiento de bloques si lo implementas
+                }
+            });
+
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function startGame() {
+            isGameActive = true;
+            missionInfo.style.display = 'none';
+            document.body.requestPointerLock();
+        }
+
+        function updatePlayer(deltaTime) {
+            if (!isGameActive || !document.pointerLockElement) return;
+
+            const baseSpeed = keys['shiftleft'] ? 0.15 : 0.08;
+            let currentSpeed = baseSpeed;
+            
+            if (!isPlayerOnGround) {
+                currentSpeed *= AIR_CONTROL;
+            }
+            
+            const speed = currentSpeed * deltaTime * 60;
+            const direction = new THREE.Vector3();
+            
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = mouseX;
+            camera.rotation.x = mouseY;
+            camera.getWorldDirection(direction);
+
+            const oldPosition = isThirdPerson ? playerCharacter.position.clone() : camera.position.clone();
+
+            const moveVector = new THREE.Vector3();
+            
+            if (keys['keyw']) {
+                moveVector.z -= speed;
+            }
+            if (keys['keys']) {
+                moveVector.z += speed;
+            }
+            if (keys['keya']) {
+                moveVector.x -= speed;
+            }
+            if (keys['keyd']) {
+                moveVector.x += speed;
+            }
+
+            moveVector.applyEuler(new THREE.Euler(0, camera.rotation.y, 0));
+
+            // Aplicar movimiento según el modo de cámara
+            if (isThirdPerson) {
+                // En tercera persona, mover el personaje
+                playerCharacter.position.add(moveVector);
+                
+                // Verificar colisiones del personaje
+                if (checkPlayerCollision(playerCharacter.position)) {
+                    playerCharacter.position.x = oldPosition.x;
+                    playerCharacter.position.z = oldPosition.z;
+                }
+
+                playerVelocity.y -= GRAVITY * deltaTime * 60;
+                
+                if (playerVelocity.y < TERMINAL_VELOCITY) {
+                    playerVelocity.y = TERMINAL_VELOCITY;
+                }
+                
+                playerCharacter.position.y += playerVelocity.y;
+                
+                const groundCheckPosition = new THREE.Vector3(
+                    playerCharacter.position.x, 
+                    playerCharacter.position.y - PLAYER_HEIGHT, 
+                    playerCharacter.position.z
+                );
+                
+                if (checkPlayerCollisionAt(groundCheckPosition)) {
+                    playerCharacter.position.y = oldPosition.y;
+                    playerVelocity.y = 0;
+                    isPlayerOnGround = true;
+                    isDirectionalJump = false;
+                    currentJumpType = "Normal";
+                } else {
+                    isPlayerOnGround = false;
+                }
+                
+                const ceilingCheckPosition = new THREE.Vector3(
+                    playerCharacter.position.x, 
+                    playerCharacter.position.y + 0.1, 
+                    playerCharacter.position.z
+                );
+                
+                if (checkPlayerCollisionAt(ceilingCheckPosition) && playerVelocity.y > 0) {
+                    playerVelocity.y = 0;
+                }
+
+                // Actualizar cámara en tercera persona
+                updateThirdPersonCamera();
+            } else {
+                // En primera persona, mover la cámara
+                camera.position.add(moveVector);
+
+                // Verificar colisiones del personaje
+                if (checkPlayerCollision(camera.position)) {
+                    camera.position.x = oldPosition.x;
+                    camera.position.z = oldPosition.z;
+                }
+
+                playerVelocity.y -= GRAVITY * deltaTime * 60;
+                
+                if (playerVelocity.y < TERMINAL_VELOCITY) {
+                    playerVelocity.y = TERMINAL_VELOCITY;
+                }
+                
+                camera.position.y += playerVelocity.y;
+                
+                const groundCheckPosition = new THREE.Vector3(
+                    camera.position.x, 
+                    camera.position.y - PLAYER_HEIGHT, 
+                    camera.position.z
+                );
+                
+                if (checkPlayerCollisionAt(groundCheckPosition)) {
+                    camera.position.y = oldPosition.y;
+                    playerVelocity.y = 0;
+                    isPlayerOnGround = true;
+                    isDirectionalJump = false;
+                    currentJumpType = "Normal";
+                } else {
+                    isPlayerOnGround = false;
+                }
+                
+                const ceilingCheckPosition = new THREE.Vector3(
+                    camera.position.x, 
+                    camera.position.y + 0.1, 
+                    camera.position.z
+                );
+                
+                if (checkPlayerCollisionAt(ceilingCheckPosition) && playerVelocity.y > 0) {
+                    playerVelocity.y = 0;
+                }
+
+                updateGunPosition(deltaTime);
+            }
+
+            updateBlockOutline();
+
+            const currentTime = Date.now();
+            if (currentTime - lastChunkCheck > 200) {
+                checkAndGenerateChunks();
+                updateCurrentChunkDisplay();
+                lastChunkCheck = currentTime;
+            }
+            
+            updateJumpIndicator();
+            
+            // AÑADIR: Actualizar animaciones de caminar
+            if (isThirdPerson) updateWalkingAnimation(deltaTime);
+        }
+
+        function updateBlockOutline() {
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            
+            const blockMeshes = Array.from(worldBlocks.values()).map(b => b.mesh);
+            const intersects = raycaster.intersectObjects(blockMeshes);
+            
+            if (intersects.length > 0) {
+                const block = intersects[0].object;
+                blockOutline.position.copy(block.position);
+                blockOutline.visible = true;
+            } else {
+                blockOutline.visible = false;
+            }
+        }
+
+        function shoot() {
+            if (currentAmmo <= 0 || isReloading || !isGameActive) return;
+            
+            currentAmmo--;
+            updateAmmoDisplay();
+            
+            // Efecto de retroceso
+            gunRecoil = 1;
+            
+            // Crear bala 3D
+            const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+            
+            // Posicionar la bala en el cañón de la pistola
+            const gunWorldPosition = new THREE.Vector3();
+            const gunWorldDirection = new THREE.Vector3();
+            
+            gun.getWorldPosition(gunWorldPosition);
+            camera.getWorldDirection(gunWorldDirection);
+            
+            bullet.position.copy(gunWorldPosition);
+            
+            // Dirección de disparo (ligeramente hacia arriba para compensar la posición de la pistola)
+            const direction = gunWorldDirection.clone();
+            bullet.userData = {
+                velocity: direction.multiplyScalar(1.0),
+                lifetime: 2000
+            };
+            
+            scene.add(bullet);
+            bullets.push(bullet);
+            
+            console.log("Bala disparada - Munición restante: " + currentAmmo);
+        }
+
+        function updateBullets(deltaTime) {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                
+                // Actualizar posición
+                bullet.position.add(bullet.userData.velocity);
+                
+                // Reducir tiempo de vida
+                bullet.userData.lifetime -= deltaTime * 1000;
+                
+                // Verificar colisión con bloques
+                const bulletBox = new THREE.Box3().setFromObject(bullet);
+                let collision = false;
+                
+                for (const [key, blockBox] of collisionBoxes) {
+                    if (bulletBox.intersectsBox(blockBox)) {
+                        collision = true;
+                        
+                        // Efecto visual al impactar (cambiar color temporalmente)
+                        bullet.material.color.set(0xff0000);
+                        break;
+                    }
+                }
+                
+                // Eliminar bala si colisiona o se acaba su tiempo de vida
+                if (collision || bullet.userData.lifetime <= 0) {
+                    scene.remove(bullet);
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        function reload() {
+            if (currentAmmo === 30 || totalAmmo === 0 || isReloading) return;
+            
+            isReloading = true;
+            
+            // Animación de recarga (mover la pistola)
+            gun.position.x = 0.6;
+            
+            setTimeout(() => {
+                const ammoNeeded = 30 - currentAmmo;
+                const ammoToAdd = Math.min(ammoNeeded, totalAmmo);
+                
+                currentAmmo += ammoToAdd;
+                totalAmmo -= ammoToAdd;
+                
+                // Restaurar posición de la pistola
+                gun.position.x = 0.4;
+                
+                isReloading = false;
+                updateAmmoDisplay();
+                
+                console.log("Recarga completada - Munición: " + currentAmmo + "/" + totalAmmo);
+            }, 1500);
+        }
+
+        function updateAmmoDisplay() {
+            document.getElementById('currentAmmo').textContent = currentAmmo;
+            document.getElementById('totalAmmo').textContent = totalAmmo;
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('health').textContent = Math.max(0, Math.floor(health));
+            document.getElementById('enemies').textContent = enemies.length;
+        }
+
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+            
+            const deltaTime = lastTime ? (currentTime - lastTime) / 1000 : 0.016;
+            lastTime = currentTime;
+            
+            if (isGameActive) {
+                updatePlayer(deltaTime);
+                updateBullets(deltaTime);
+            }
+            
+            updatePerformance(currentTime);
+            updateUI();
+            renderer.render(scene, camera);
+        }
+
+        // Iniciar el juego cuando se carga la página
+        window.onload = init;
+    </script>
+</body>
+</html>
